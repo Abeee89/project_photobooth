@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Camera Vision - Photo Effects</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+            align-items: start;
+        }
+
+        .camera-section {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .camera-container {
+            position: relative;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        #videoStream {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 15px;
+        }
+
+        .camera-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .control-section {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .section-title {
+            font-size: 1.4em;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #4a5568;
+            text-align: center;
+        }
+
+        .effects-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .effect-btn {
+            padding: 12px 16px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9em;
+        }
+
+        .effect-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(240, 147, 251, 0.4);
+        }
+
+        .effect-btn.active {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            box-shadow: 0 8px 20px rgba(79, 172, 254, 0.4);
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .capture-btn {
+            padding: 15px 25px;
+            border: none;
+            border-radius: 50px;
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 20px rgba(250, 112, 154, 0.3);
+        }
+
+        .capture-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 30px rgba(250, 112, 154, 0.4);
+        }
+
+        .download-btn {
+            padding: 12px 20px;
+            border: 2px solid #4a5568;
+            border-radius: 50px;
+            background: transparent;
+            color: #4a5568;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .download-btn.active {
+            opacity: 1;
+            pointer-events: all;
+            background: #4a5568;
+            color: white;
+        }
+
+        .download-btn.active:hover {
+            background: #2d3748;
+            transform: translateY(-2px);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+            background: rgba(72, 187, 120, 0.1);
+            color: #38a169;
+            font-weight: 500;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #38a169;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .current-effect {
+            text-align: center;
+            padding: 10px;
+            margin-bottom: 15px;
+            background: rgba(79, 172, 254, 0.1);
+            border-radius: 10px;
+            color: #4facfe;
+            font-weight: 500;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #4facfe;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .effects-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .camera-controls {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎥 AI Camera Vision</h1>
+            <p>Deteksi kamera real-time dengan efek foto yang menakjubkan</p>
+        </div>
+
+        <div class="main-content">
+            <div class="camera-section">
+                <div class="status-indicator">
+                    <div class="status-dot"></div>
+                    <span>Kamera Aktif - Siap Mengambil Foto</span>
+                </div>
+                
+                <div class="camera-container">
+                    <img id="videoStream" src="/video_feed" alt="Camera Stream">
+                </div>
+                
+                <div class="camera-controls">
+                    <button class="capture-btn" onclick="capturePhoto()">
+                        📸 Ambil Foto
+                    </button>
+                </div>
+            </div>
+
+            <div class="control-section">
+                <h2 class="section-title">🎨 Efek & Filter</h2>
+                
+                <div class="current-effect" id="currentEffect">
+                    Efek saat ini: <strong>Tidak ada</strong>
+                </div>
+
+                <div class="effects-grid">
+                    <button class="effect-btn active" onclick="setEffect('none')" data-effect="none">
+                        🔄 Normal
+                    </button>
+                    <button class="effect-btn" onclick="setEffect('vintage')" data-effect="vintage">
+                        📜 Vintage
+                    </button>
+                    <button class="effect-btn" onclick="setEffect('polaroid')" data-effect="polaroid">
+                        📷 Polaroid
+                    </button>
+                    <button class="effect-btn" onclick="setEffect('neon')" data-effect="neon">
+                        💡 Neon
+                    </button>
+                    <button class="effect-btn" onclick="setEffect('film')" data-effect="film">
+                        🎞️ Film Strip
+                    </button>
+                    <button class="effect-btn" onclick="setEffect('sketch')" data-effect="sketch">
+                        ✏️ Sketch
+                    </button>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="download-btn" id="downloadBtn" onclick="downloadPhoto()">
+                        💾 Download Foto
+                    </button>
+                </div>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Memproses foto...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentEffectName = 'none';
+        let capturedPhoto = null;
+
+        // Set effect function
+        function setEffect(effectName) {
+            // Update UI
+            document.querySelectorAll('.effect-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-effect="${effectName}"]`).classList.add('active');
+            
+            // Update current effect display
+            const effectNames = {
+                'none': 'Tidak ada',
+                'vintage': 'Vintage',
+                'polaroid': 'Polaroid', 
+                'neon': 'Neon',
+                'film': 'Film Strip',
+                'sketch': 'Sketch'
+            };
+            
+            document.getElementById('currentEffect').innerHTML = 
+                `Efek saat ini: <strong>${effectNames[effectName]}</strong>`;
+            
+            currentEffectName = effectName;
+            
+            // Send to backend
+            fetch('/set_effect', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({effect: effectName})
+            })
+            .catch(error => {
+                console.error('Error setting effect:', error);
+                alert('Gagal mengatur efek. Silakan coba lagi.');
+            });
+        }
+
+        // Capture photo function
+        function capturePhoto() {
+            const loading = document.getElementById('loading');
+            const downloadBtn = document.getElementById('downloadBtn');
+            
+            loading.classList.add('show');
+            downloadBtn.classList.remove('active');
+            
+            fetch('/capture_photo', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                loading.classList.remove('show');
+                
+                if (data.status === 'success') {
+                    capturedPhoto = data.image;
+                    downloadBtn.classList.add('active');
+                    
+                    // Show success message
+                    const statusIndicator = document.querySelector('.status-indicator');
+                    const originalContent = statusIndicator.innerHTML;
+                    statusIndicator.innerHTML = '<div class="status-dot"></div><span>✅ Foto berhasil diambil!</span>';
+                    statusIndicator.style.background = 'rgba(72, 187, 120, 0.2)';
+                    
+                    setTimeout(() => {
+                        statusIndicator.innerHTML = originalContent;
+                        statusIndicator.style.background = 'rgba(72, 187, 120, 0.1)';
+                    }, 3000);
+                } else {
+                    alert('Gagal mengambil foto: ' + (data.error || 'Error tidak diketahui'));
+                }
+            })
+            .catch(error => {
+                loading.classList.remove('show');
+                console.error('Error capturing photo:', error);
+                alert('Gagal mengambil foto. Silakan coba lagi.');
+            });
+        }
+
+        // Download photo function
+        function downloadPhoto() {
+            if (!capturedPhoto) {
+                alert('Belum ada foto yang diambil. Ambil foto terlebih dahulu.');
+                return;
+            }
+            
+            const link = document.createElement('a');
+            link.href = capturedPhoto;
+            link.download = `photo_${currentEffectName}_${new Date().getTime()}.jpg`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Handle video stream errors
+        document.getElementById('videoStream').onerror = function() {
+            const statusIndicator = document.querySelector('.status-indicator');
+            statusIndicator.innerHTML = '<span style="color: #e53e3e;">❌ Kamera tidak dapat diakses</span>';
+            statusIndicator.style.background = 'rgba(229, 62, 62, 0.1)';
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('AI Camera Vision Web App initialized');
+        });
+    </script>
+</body>
+</html>
